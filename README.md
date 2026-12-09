@@ -272,7 +272,7 @@ You need to have an environment file in order to correctly build and pass the ri
 Easiest way to create your local environment file is to copy one of the uni-nav.env.* (dev or prod) file to a `.env.local` file.
 `.env.local` files will be ignored by git and so you don't need to worry about versioning.
 
-`uni-nav.env.dev` and `uni-nav.env.prod` are used on the CI/CD process and copied to `S3: tc-uninav-[dev|prod]/securitymanage`.
+CircleCI builds from the public settings in `uni-nav.env.dev` or `uni-nav.env.prod`. The publish job on `dev` or `master` uses CircleCI OIDC to upload the build to S3, invalidate CloudFront and verify the public bundles. The [deployment role and CircleCI context](https://github.com/topcoder-platform/v6-services-iac/tree/main/services/universal-navigation) must be installed before the first release in each account.
 
 ### Versioning
 
