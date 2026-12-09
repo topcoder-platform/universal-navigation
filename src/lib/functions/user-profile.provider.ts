@@ -1,7 +1,11 @@
 import type { AuthUser } from '../../main';
 import { AUTH_USER_ROLE, AUTH_USER_ROLE_VALUES } from '../config/auth';
-import { TC_API_HOST } from '../config';
+import createAccountsConnector from '@topcoder-platform/tc-auth-lib/session-connector';
+import { AUTH0_AUTHENTICATOR_URL, TC_API_HOST } from '../config';
+
 import { getAuthJwtDomainProp, getRequestAuthHeaders } from './auth-jwt';
+
+let readSession: (() => Promise<string>) | undefined;
 
 export type fetchUserProfileFn = () => AuthUser | null;
 
@@ -40,6 +44,8 @@ export const checkUserAppRole = (role: AUTH_USER_ROLE): boolean => (
  * @returns Promise<AuthUser>
  */
 export const fetchUserProfile = async (): Promise<AuthUser | undefined> => {
+  readSession ??= createAccountsConnector(AUTH0_AUTHENTICATOR_URL, 'tc-navigation-accounts');
+  try { await readSession(); } catch { return undefined; }
   const userHandle = getJwtUserhandle();
 
   if (!userHandle) {
