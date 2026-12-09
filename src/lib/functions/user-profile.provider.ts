@@ -1,6 +1,6 @@
 import type { AuthUser } from '../../main';
 import { AUTH_USER_ROLE, AUTH_USER_ROLE_VALUES } from '../config/auth';
-import createAccountsConnector from '@topcoder-platform/tc-auth-lib/session-connector';
+import createAccountsConnector from 'tc-core-library-js/browser/session-connector';
 import { AUTH0_AUTHENTICATOR_URL, TC_API_HOST } from '../config';
 
 import { getAuthJwtDomainProp, getRequestAuthHeaders } from './auth-jwt';

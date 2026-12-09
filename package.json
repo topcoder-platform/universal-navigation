@@ -35,6 +35,6 @@
         "vite-plugin-css-injected-by-js": "^3.5.2"
     },
     "dependencies": {
-        "@topcoder-platform/tc-auth-lib": "https://codeload.github.com/topcoder-platform/tc-auth-lib/tar.gz/2f636b0882a7612cd8567dccf18acee63c431eaa"
+        "tc-core-library-js": "https://codeload.github.com/topcoder-platform/tc-core-library-js/tar.gz/ed426b9e3fa889d9c493cf64b33a9e11b98d3113"
     }
 }
