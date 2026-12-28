@@ -56,6 +56,20 @@ if [[ $silent != "Y" ]]
         exit 3
 fi
 
+# Keep the WAF web ACL that is attached to the live distribution. A stack
+# update that leaves WebACLId out detaches it from CloudFront.
+webAclArn=""
+distribution=$(aws cloudformation describe-stack-resource \
+    --stack-name $stackName --logical-resource-id Cdn \
+    --query StackResourceDetail.PhysicalResourceId --output text \
+    --profile $AWS_PROFILE 2>/dev/null || true)
+if [[ -n $distribution ]]
+    then
+        webAclArn=$(aws cloudfront get-distribution-config --id "$distribution" \
+            --query DistributionConfig.WebACLId --output text --profile $AWS_PROFILE)
+fi
+echo "Web ACL: ${webAclArn:-none}"
+
 echo "Deploy (i.e. create or update) the stack w/the params"
 
 aws cloudformation deploy \
@@ -64,4 +78,5 @@ aws cloudformation deploy \
     --profile $AWS_PROFILE \
     --parameter-overrides \
         Stage=$stage \
-        Domain=$DOMAIN
+        Domain=$DOMAIN \
+        WebAclArn=$webAclArn

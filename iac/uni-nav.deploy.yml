@@ -10,10 +10,17 @@ Parameters:
     AllowedValues:
       - topcoder.com
       - topcoder-dev.com
+  WebAclArn:
+    Type: String
+    Default: ""
+    Description: >-
+      WAFv2 global web ACL ARN for the distribution (empty for none).
+      deploy-stack.sh passes the live value through.
 
 Conditions:
   IsProd: !Equals [!Ref Domain, topcoder.com]
   IsNotFeature: !Or [!Equals [!Ref Stage, dev], Condition: IsProd]
+  HasWebAcl: !Not [!Equals [!Ref WebAclArn, ""]]
 
 Mappings:
   DomainMap:
@@ -24,7 +31,7 @@ Mappings:
       RoleArn: arn:aws:iam::409275337247:role/learning-paths-v5-container-role
     topcoder-dev.com:
       CdnArnPrefix: arn:aws:cloudfront::811668436784:distribution/
-      CertArn: arn:aws:acm:us-east-1:811668436784:certificate/8e56f24a-1eaf-4289-8c21-db2c0761ecf4
+      CertArn: arn:aws:acm:us-east-1:811668436784:certificate/ee338ed4-3b11-4009-a524-e4d5d8897e4f
       HostedZoneId: Z2CIRG3R0ZSGFQ
       RoleArn: arn:aws:iam::811668436784:role/learning-paths-v5-container-role
 
@@ -295,6 +302,9 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
+        HttpVersion: http2and3
+        DefaultRootObject: index.html
+        WebACLId: !If [HasWebAcl, !Ref WebAclArn, !Ref AWS::NoValue]
         Aliases:
           - !If [
               IsNotFeature,
@@ -323,17 +333,13 @@ Resources:
             - - !Ref Store
               - .s3.amazonaws.com
           ViewerProtocolPolicy: redirect-to-https
-          ForwardedValues:
-            QueryString: false
-            Cookies:
-              Forward: none
           ResponseHeadersPolicyId: !Ref ResponseHeadersPolicy
         ViewerCertificate:
           AcmCertificateArn: !FindInMap
             - DomainMap
             - !Ref Domain
             - CertArn
-          MinimumProtocolVersion: TLSv1.2_2018
+          MinimumProtocolVersion: TLSv1.2_2021
           SslSupportMethod: sni-only
 
   StoreBucketPolicy:

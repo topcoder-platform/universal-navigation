@@ -1,9 +1,58 @@
-import { resolve } from 'path'
+import { createHash } from 'crypto'
+import { readdirSync, readFileSync } from 'fs'
+import { join, relative, resolve } from 'path'
 import { defineConfig, loadEnv } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
 import * as pkg from './package.json'
+
+// Files and directories whose contents determine the built bundles and assets.
+const ASSET_VERSION_INPUTS = [
+    'src',
+    'public',
+    'package.json',
+    'package-lock.json',
+    'svelte.config.js',
+    'tsconfig.json',
+    'vite.config.ts',
+]
+
+function listFiles(path: string): string[] {
+    try {
+        return readdirSync(path, { withFileTypes: true }).flatMap(entry => (
+            entry.isDirectory() ? listFiles(join(path, entry.name)) : [join(path, entry.name)]
+        ))
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOTDIR') {
+            return [path]
+        }
+        throw error
+    }
+}
+
+/**
+ * Hashes the build inputs and the APP_/VITE_ env, so that the separate base
+ * and nudge builds agree on the same value and it changes whenever any
+ * versioned file could change. The versioned files are served as immutable.
+ */
+function getAssetVersion(mode: string, env: Record<string, string>): string {
+    const hash = createHash('sha256')
+    // APP_BUILD_TARGET is the only input that differs between the two builds
+    const versionedEnv = Object.entries(env)
+        .filter(([key]) => key !== 'APP_BUILD_TARGET')
+        .sort(([a], [b]) => a.localeCompare(b))
+    hash.update(JSON.stringify({ mode, env: versionedEnv }))
+    ASSET_VERSION_INPUTS
+        .flatMap(input => listFiles(resolve(__dirname, input)))
+        .map(file => relative(__dirname, file).split('\\').join('/'))
+        .sort()
+        .forEach(file => {
+            hash.update(`\0${file}\0`)
+            hash.update(readFileSync(resolve(__dirname, file)))
+        })
+    return hash.digest('hex').slice(0, 12)
+}
 
 // https://vitejs.dev/config/
 export default defineConfig((props) => {
@@ -16,10 +65,13 @@ export default defineConfig((props) => {
     const target = env.APP_BUILD_TARGET as 'nudge' | undefined;
     const entry = !env.APP_BUILD_TARGET ? 'main' : `out/${target}`
     const outputFileName = `${target ?? 'tc-universal-nav'}`
+    const assetVersion = getAssetVersion(props.mode, loadEnv(props.mode, process.cwd(), ['APP_', 'VITE_']))
+    const majorVersionDir = `dist/v${pkg.version.split('.')[0]}`
 
     return {
         define: {
             BUILD_IS_PROD: props.mode === 'production',
+            ASSET_VERSION: JSON.stringify(assetVersion),
         },
         plugins: [
             cssInjectedByJsPlugin(),
@@ -52,7 +104,12 @@ export default defineConfig((props) => {
                 formats: ['es'],
                 fileName: outputFileName
             },
-            outDir: `dist/v${pkg.version.split('.')[0]}`,
+            // The entry point (tc-universal-nav.js) keeps a stable URL.
+            // Everything it loads at runtime (nudge.js and the public assets)
+            // goes under /v1/<asset version>/ so it can be cached as immutable.
+            // The base build also copies the public assets to /v1/assets/ for
+            // anything that still links to the unversioned paths.
+            outDir: target === 'nudge' ? `${majorVersionDir}/${assetVersion}` : majorVersionDir,
             rollupOptions: {
                 output: {
                     manualChunks: () => `${outputFileName}.js`

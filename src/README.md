@@ -46,7 +46,21 @@ See https://refine.dev/blog/svelte-vs-react/, https://pagepro.co/blog/react-vs-s
 
 ## Infrastructure
 
-The UniNav JS is stored in S3 with a CloudFront CDN, and the JS files are cached and compressed.
+The UniNav JS is stored in S3 with a CloudFront CDN (HTTP/2 and HTTP/3), and the JS files are cached and compressed.
+
+Caching for the production build (`dist/v1/`):
+
+| Path | Contents | Cache-Control |
+|------|----------|---------------|
+| `/v1/tc-universal-nav.js` | Stable entry point that integrations embed | `max-age=300,s-maxage=86400` (CloudFront is invalidated on deploy) |
+| `/v1/<asset version>/` | `nudge.js` and all public assets used at runtime | `public,max-age=31536000,immutable` |
+| `/v1/assets/` | Unversioned copy of the public assets, for old links | `max-age=0,s-maxage=86400` |
+
+The asset version is a 12-character hash of the build inputs (`src`, `public`,
+package files, build config and the `APP_`/`VITE_` env), computed in
+[`vite.config.ts`](../vite.config.ts). Any change to those inputs gives a new
+directory. Older versioned directories stay in the bucket so that pages still
+running an older entry point can load their files.
 
 See [IAC README](../iac/README.md) for more details.
 
