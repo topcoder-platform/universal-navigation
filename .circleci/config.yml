@@ -18,7 +18,7 @@ jobs:
             npm run build
             test -z "$(git status --porcelain -- types)"
             test -s dist/v1/tc-universal-nav.js
-            test -s dist/v1/nudge.js
+            test "$(find dist/v1 -mindepth 2 -maxdepth 2 -name nudge.js | wc -l)" -eq 1
       - persist_to_workspace:
           root: dist
           paths: [v1]

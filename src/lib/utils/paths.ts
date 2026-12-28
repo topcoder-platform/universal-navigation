@@ -3,6 +3,7 @@ import * as pkg from '../../../package.json'
 import type { NavMenuItem } from 'lib/functions/nav-menu-item.model'
 
 const isProdBuild: boolean = typeof BUILD_IS_PROD !== 'undefined' ? BUILD_IS_PROD : true
+const assetVersion: string = typeof ASSET_VERSION !== 'undefined' ? ASSET_VERSION : ''
 
 /**
  * Gets the absolute path hosted on the same domain as the main script is
@@ -11,9 +12,12 @@ const isProdBuild: boolean = typeof BUILD_IS_PROD !== 'undefined' ? BUILD_IS_PRO
  */
 export function getPublicPath(assetPath: string): string {
 
-    // for PRODuction inject the version number
+    // for PRODuction inject the major version and the content-hashed asset
+    // version (e.g. /v1/<hash>/assets/...), which is served as immutable
     // for local development, keep assets at root
-    const version = isProdBuild ? `/v${pkg.version.split('.')[0]}` : ''
+    const version = isProdBuild
+        ? `/v${pkg.version.split('.')[0]}${assetVersion ? `/${assetVersion}` : ''}`
+        : ''
     const versionPath: string = `${version}${assetPath}`
     return new URL(versionPath, import.meta.url).href
 }

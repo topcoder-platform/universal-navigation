@@ -40,3 +40,13 @@ Here are the environment variables that must be set in order to create the stack
 DOMAIN=topcoder-dev.com
 
 ```
+
+### Settings kept outside the template
+
+The WAF web ACL is account specific, so it is passed in as the `WebAclArn`
+parameter. `deploy-stack.sh` reads the ACL attached to the live distribution
+and passes it through, because a stack update without it detaches the WAF.
+Before deploying, run drift detection and compare
+`aws cloudfront get-distribution-config` with the template. Properties that
+the template does not set (logging, error responses, etc.) are reset by an
+update to the `Cdn` resource.

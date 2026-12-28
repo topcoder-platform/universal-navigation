@@ -1,4 +1,5 @@
-const modulePath = BUILD_IS_PROD ? './nudge.js' : '../nudge-app/Nudge.svelte';
+// nudge.js is published next to the versioned assets (/v1/<hash>/nudge.js)
+const modulePath = BUILD_IS_PROD ? `./${ASSET_VERSION}/nudge.js` : '../nudge-app/Nudge.svelte';
 
 const loadModule = () => {
   return import(/* @vite-ignore */ modulePath).then(d => d.default)
